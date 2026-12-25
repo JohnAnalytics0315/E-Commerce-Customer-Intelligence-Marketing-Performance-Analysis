@@ -1,0 +1,42 @@
+CountryID,Country,MapX,MapY,LabelX,LabelY,LabelAnchor
+1,United Kingdom,524.9,180.4,-54,-6,end
+2,Ireland,509.8,179.7,,,
+3,Netherlands,542.4,182.9,,,
+4,Germany,554.9,186.6,,,
+5,France,535.5,200.6,,,
+6,Australia,905.2,433.9,15,0,start
+7,Switzerland,550.3,199.9,,,
+8,Spain,519.5,221.2,,,
+9,Sweden,563.7,157.5,,,
+10,Denmark,551.8,171.1,,,
+11,Belgium,540.8,187.9,,,
+12,Portugal,507.5,223.1,,,
+13,Channel Islands,523.3,191.7,,,
+14,Japan,903.4,233.2,12,0,start
+15,Norway,549.4,156.0,,,
+16,Italy,562.0,212.8,,,
+17,Finland,587.7,151.6,,,
+18,Cyprus,619.5,238.1,,,
+19,Austria,565.2,197.4,,,
+20,Greece,588.0,224.1,,,
+21,Singapore,828.5,347.9,10,10,start
+22,Israel,625.7,249.8,,,
+23,Poland,577.1,183.2,,,
+24,United Arab Emirates,682.0,274.0,8,18,start
+25,Unspecified,,,,,
+26,United States,268.3,223.4,14,4,start
+27,Iceland,488.6,144.3,,,
+28,Lithuania,586.7,173.2,,,
+29,Malta,568.3,235.2,,,
+30,Canada,278.7,171.1,14,0,start
+31,Thailand,817.4,301.7,,,
+32,South Africa,597.2,448.6,14,4,start
+33,Lebanon,627.3,241.7,,,
+34,Brazil,380.1,384.9,14,0,start
+35,Bahrain,670.6,267.1,,,
+36,European Community,,,,,
+37,South Korea,874.6,233.5,,,
+38,Czechia,567.9,190.4,,,
+39,West Indies,355.0,306.6,,,
+40,Saudi Arabia,655.8,274.0,,,
+41,Nigeria,552.3,321.3,,,

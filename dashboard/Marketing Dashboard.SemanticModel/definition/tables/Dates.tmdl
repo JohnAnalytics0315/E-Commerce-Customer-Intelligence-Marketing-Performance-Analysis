@@ -1,0 +1,53 @@
+/// One row per day, used for the monthly trend and the order times.
+table Dates
+	lineageTag: 04732c44-d592-5639-ae05-69a1aea96e8b
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: c5970ec7-d227-5031-aba8-827d341c7b96
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Month
+		dataType: dateTime
+		formatString: mmm yy
+		lineageTag: 060c90ea-8946-5527-a694-c99763d6c33c
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: ce0e73fd-66c4-558c-a3bb-11ed73b3496f
+		summarizeBy: none
+		sourceColumn: Year
+
+	column DayNo
+		dataType: int64
+		formatString: 0
+		lineageTag: dbd93357-8f53-5f18-bcb3-0975fab4d866
+		summarizeBy: none
+		sourceColumn: DayNo
+
+	partition Dates = m
+		mode: import
+		source =
+				let
+				    Days = List.Dates(#date(2009, 12, 1), 761, #duration(1, 0, 0, 0)),
+				    Source = Table.FromList(Days, Splitter.SplitByNothing(), {"Date"}),
+				    Month = Table.AddColumn(Source, "Month", each Date.StartOfMonth([Date])),
+				    Year = Table.AddColumn(Month, "Year", each Date.Year([Date])),
+				    DayNo = Table.AddColumn(Year, "DayNo", each Date.DayOfWeek([Date], Day.Monday) + 1),
+				    Typed = Table.TransformColumnTypes(DayNo, {{"Date", type date}, {"Month", type date}, {"Year", Int64.Type}, {"DayNo", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

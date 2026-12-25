@@ -1,0 +1,411 @@
+/// All measures. The drawn visuals build pictures from the live data, so they follow the filters.
+table 'Key Measures'
+	lineageTag: 853098b7-5e4f-57c5-89a1-691c4e500779
+
+	/// Sales after cancelled items are taken off.
+	measure Revenue = SUM(Sales[Revenue])
+		formatString: "£"#,0
+		displayFolder: 1 Sales
+		lineageTag: ffb8dd7d-98a7-5f17-b34a-40f693a887de
+
+	measure Orders = DISTINCTCOUNT(Sales[OrderNo])
+		formatString: #,0
+		displayFolder: 1 Sales
+		lineageTag: 43d84f24-9dea-56e7-87e0-5fa316993bf1
+
+	/// Customers with at least one order in the current selection.
+	measure 'Customer Count' = COUNTROWS(Customers)
+		formatString: #,0
+		displayFolder: 1 Sales
+		lineageTag: 3f3fb396-37b8-54dc-adc1-18df501d0d0b
+
+	measure 'Average Order' = DIVIDE([Revenue], [Orders])
+		formatString: "£"#,0
+		displayFolder: 1 Sales
+		lineageTag: a2c08ea6-9fae-530a-897c-83111ef217f1
+
+	measure 'UK Share of Revenue' = DIVIDE(CALCULATE([Revenue], KEEPFILTERS(Countries[Country] = "United Kingdom")), [Revenue])
+		formatString: 0.0%
+		displayFolder: 1 Sales
+		lineageTag: 4323dce2-e146-5808-827c-a770193be441
+
+	measure 'Average Order UK' = CALCULATE([Average Order], KEEPFILTERS(Countries[Country] = "United Kingdom"))
+		formatString: "£"#,0
+		displayFolder: 1 Sales
+		lineageTag: e23ae656-9fbb-573b-a03f-575f883a547d
+
+	measure 'Average Order Outside UK' = CALCULATE([Average Order], KEEPFILTERS(Countries[Country] <> "United Kingdom"))
+		formatString: "£"#,0
+		displayFolder: 1 Sales
+		lineageTag: 93c99c6a-f011-5157-ba9a-2bbb9710bac2
+
+	/// Leaves out December 2011, which only has 9 days of data.
+	measure 'Revenue Complete Months' = CALCULATE([Revenue], KEEPFILTERS(Dates[Month] < DATE(2011, 12, 1)))
+		formatString: "£"#,0
+		displayFolder: 1 Sales
+		lineageTag: 8cc2a463-7da0-55cb-8fe8-1d514c0ce91f
+
+	/// Links November 2011 to the part month of December 2011, drawn as a dashed line.
+	measure 'Revenue Part Month' = IF(MAX(Dates[Month]) >= DATE(2011, 11, 1), [Revenue])
+		formatString: "£"#,0
+		displayFolder: 1 Sales
+		lineageTag: 968de6ef-6721-57d5-88ea-7a7b390ff05b
+
+	/// Marks the best month of 2010 and of 2011.
+	measure 'Peak Month Revenue' =
+			VAR r = [Revenue Complete Months]
+			VAR y = MAX(Dates[Year])
+			VAR best = MAXX(FILTER(ALL(Dates[Month], Dates[Year]), Dates[Year] = y), [Revenue Complete Months])
+			RETURN IF(y > 2009 && r > 0 && r >= best - 0.01, r)
+		formatString: "£"#,0
+		displayFolder: 1 Sales
+		lineageTag: 9e070487-6721-5ce9-9807-0035686298bf
+
+	measure 'Second Order Rate' = DIVIDE(COUNT(Customers[DaysToSecondOrder]), COUNTROWS(Customers))
+		formatString: 0.0%
+		displayFolder: 2 Customers
+		lineageTag: 0a815e2f-191b-55ec-b3df-0865593f79a9
+
+	measure 'Median Days to Second Order' = MEDIAN(Customers[DaysToSecondOrder])
+		formatString: #,0
+		displayFolder: 2 Customers
+		lineageTag: 68f62f83-1825-560e-8686-5886673c0026
+
+	measure 'Revenue per Repeat Customer' = CALCULATE(AVERAGE(Customers[TotalSpend]), KEEPFILTERS(Customers[Orders] > 1))
+		formatString: "£"#,0
+		displayFolder: 2 Customers
+		lineageTag: a8a83616-539e-568d-b326-43210c03b8a6
+
+	measure 'Revenue per One-Time Customer' = CALCULATE(AVERAGE(Customers[TotalSpend]), KEEPFILTERS(Customers[Orders] = 1))
+		formatString: "£"#,0
+		displayFolder: 2 Customers
+		lineageTag: 01b432ea-fe64-5a6d-aa45-605c052ddecf
+
+	measure 'At Risk Customers' = CALCULATE([Customer Count], KEEPFILTERS(Customers[Segment] = "At Risk")) + 0
+		formatString: #,0
+		displayFolder: 2 Customers
+		lineageTag: 12c0b326-7280-5864-93b5-5d7cc43be143
+
+	measure 'At Risk Spend' = CALCULATE(SUM(Customers[TotalSpend]), KEEPFILTERS(Customers[Segment] = "At Risk")) + 0
+		formatString: "£"#,0
+		displayFolder: 2 Customers
+		lineageTag: ba0cfcea-b2c2-5453-b630-9d524c955e3a
+
+	/// Total spend of At Risk customers with no order for over 60 days.
+	measure 'Win Back Spend' = CALCULATE(SUM(Customers[TotalSpend]), KEEPFILTERS(Customers[Segment] = "At Risk"), KEEPFILTERS(Customers[DaysSinceLastOrder] > 60))
+		formatString: "£"#,0
+		displayFolder: 2 Customers
+		lineageTag: ef8ab824-558b-507c-a9d6-fc619e6abb4c
+
+	/// Customers with an order up to December 2010.
+	measure 'Customers From 2010' = COUNT(Customers[Spend2010])
+		formatString: #,0
+		displayFolder: 3 Next year
+		lineageTag: 7063c2a3-179c-5c66-a70b-f3d4b1e5cae4
+
+	measure 'Did Not Return Rate' = DIVIDE(CALCULATE([Customers From 2010], KEEPFILTERS(Customers[ActualSpend2011] = 0), KEEPFILTERS(NOT ISBLANK(Customers[Spend2010]))), [Customers From 2010])
+		formatString: 0.0%
+		displayFolder: 3 Next year
+		lineageTag: b1768fbe-855d-5c8e-9bf2-e7062b8c3baa
+
+	measure 'Top Quarter Share of 2011 Revenue' =
+			VAR t = FILTER(Customers, NOT ISBLANK(Customers[Spend2010]))
+			VAR best = TOPN(ROUND(COUNTROWS(t) * 0.25, 0), t, Customers[PredictedSpend2011], DESC, Customers[CustomerID], ASC)
+			RETURN DIVIDE(SUMX(best, Customers[ActualSpend2011]), SUMX(t, Customers[ActualSpend2011]))
+		formatString: 0.0%
+		displayFolder: 3 Next year
+		lineageTag: 3d20bc27-75a4-5f62-aeca-32ce2651432b
+
+	measure 'Title Segments' = IF(ISFILTERED(Customers[Segment]), "Customers and revenue in the chosen segment", IF(ISFILTERED(Countries[Country]), "Champions are " & FORMAT(DIVIDE(CALCULATE([Customer Count], KEEPFILTERS(Customers[Segment] = "Champions")), [Customer Count]) + 0, "0.0%") & " of customers and " & FORMAT(DIVIDE(CALCULATE([Revenue], KEEPFILTERS(Customers[Segment] = "Champions")), [Revenue]) + 0, "0.0%") & " of revenue", "A fifth of customers bring in almost three quarters of revenue"))
+		displayFolder: 4 Titles
+		lineageTag: d553d6eb-d274-5f2c-aab3-134c1f297e77
+
+	measure 'Title Retention' = IF(ISFILTERED(Countries[Country]) || ISFILTERED(Customers[Segment]), "Customers who buy again, month by month", "About one in five buy again in any given month")
+		displayFolder: 4 Titles
+		lineageTag: 3e242b26-63c1-5964-88c2-fa97d39d848d
+
+	measure 'Title Next Year' = "A quarter of customers bring in " & FORMAT([Top Quarter Share of 2011 Revenue] + 0, "0%") & " of next year’s revenue"
+		displayFolder: 4 Titles
+		lineageTag: c09c240e-cedc-5802-b1b7-41c33b5733aa
+
+	measure 'Subtitle Trend' = IF(ISFILTERED(Countries[Country]) || ISFILTERED(Customers[Segment]), "The best month of each year is marked. December 2011 has only 9 days", "Sales climb from September and peak in November. December 2011 has only 9 days")
+		displayFolder: 4 Titles
+		lineageTag: 8a8a049c-9b24-5896-95d7-be5d6c1ce3bf
+
+	measure 'Subtitle Did Not Return' = "Of " & FORMAT([Customers From 2010] + 0, "#,0") & " customers from 2010"
+		displayFolder: 4 Titles
+		lineageTag: aa3e1661-858e-5502-9784-2e0e0969638e
+
+	measure 'SVG Headline Numbers' =
+			VAR v = [Revenue] + 0
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1632' height='440' viewBox='0 0 1632 440' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='40' y='52' font-size='18' fill='%23C9BFE6'>Total revenue</text><text x='34' y='160' font-family='Segoe UI Light' font-size='" & (IF(v >= 1000000, 112, 96)) & "' fill='white'>" & (IF(v >= 1000000, "£" & FORMAT(v / 1000000, "0.0") & "M", IF(v >= 10000, "£" & FORMAT(v / 1000, "#,0") & "K", "£" & FORMAT(v, "#,0")))) & "</text>" &
+			"<line x1='40' x2='384' y1='198' y2='198' stroke='%234B3A7C'/><text x='40' y='239' font-size='18' fill='%23EAE4F8'>Orders</text><text x='384' y='242' font-family='Segoe UI Light' font-size='34' text-anchor='end' fill='white'>" & (FORMAT([Orders] + 0, "#,0")) & "</text>" &
+			"<line x1='40' x2='384' y1='264' y2='264' stroke='%234B3A7C'/><text x='40' y='305' font-size='18' fill='%23EAE4F8'>Customers</text><text x='384' y='308' font-family='Segoe UI Light' font-size='34' text-anchor='end' fill='white'>" & (FORMAT([Customer Count] + 0, "#,0")) & "</text>" &
+			"<line x1='40' x2='384' y1='330' y2='330' stroke='%234B3A7C'/><text x='40' y='371' font-size='18' fill='%23EAE4F8'>Average order</text><text x='384' y='374' font-family='Segoe UI Light' font-size='34' text-anchor='end' fill='white'>" & ("£" & FORMAT([Average Order] + 0, "#,0")) & "</text>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 3c336df7-fcfe-554d-9a60-603a54005b7c
+		dataCategory: ImageUrl
+
+	measure 'SVG Best-Selling Products' =
+			VAR t = TOPN(7, FILTER(ADDCOLUMNS(VALUES(Products[Product]), "r", [Revenue]), [r] > 0), [r], DESC, Products[Product], ASC)
+			VAR p = ADDCOLUMNS(t, "k", VAR c = [r] VAR n = Products[Product] RETURN COUNTROWS(FILTER(t, [r] > c || ([r] = c && Products[Product] < n))) + 0)
+			VAR a0 = SUMX(FILTER(p, [k] = 0), [r]) + 0
+			VAR a1 = SUMX(FILTER(p, [k] = 1), [r]) + 0
+			VAR a2 = SUMX(FILTER(p, [k] = 2), [r]) + 0
+			VAR a3 = SUMX(FILTER(p, [k] = 3), [r]) + 0
+			VAR a4 = SUMX(FILTER(p, [k] = 4), [r]) + 0
+			VAR a5 = SUMX(FILTER(p, [k] = 5), [r]) + 0
+			VAR a6 = SUMX(FILTER(p, [k] = 6), [r]) + 0
+			VAR rest = a2 + a3 + a4 + a5 + a6
+			VAR wl = 502 * DIVIDE(a0 + a1, a0 + a1 + rest, 0)
+			VAR ht = 352 * DIVIDE(a0, a0 + a1, 0)
+			VAR wr = 502 - wl
+			VAR hr = 352 * DIVIDE(a2 + a3, rest, 0)
+			VAR wa = wr * DIVIDE(a2, a2 + a3, 0)
+			VAR wb = wr * DIVIDE(a4, a4 + a5 + a6, 0)
+			VAR hb = (352 - hr) * DIVIDE(a5, a5 + a6, 0)
+			VAR b = ADDCOLUMNS(p,
+			    "x", SWITCH([k], 0, 0, 1, 0, 2, wl, 3, wl + wa, 4, wl, wl + wb),
+			    "y", SWITCH([k], 0, 0, 1, ht, 2, 0, 3, 0, 4, hr, 5, hr, hr + hb),
+			    "w", SWITCH([k], 0, wl, 1, wl, 2, wa, 3, wr - wa, 4, wb, wr - wb),
+			    "h", SWITCH([k], 0, ht, 1, 352 - ht, 2, hr, 3, hr, 4, 352 - hr, 5, hb, 352 - hr - hb))
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='496' height='379' viewBox='0 0 496 379' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & CONCATENATEX(b, VAR big = [k] < 2 && [w] > 150 && [h] > 110 VAR pd = IF(big, 16, 12) VAR fs = IF(big, 16, 14) VAR lh = IF(big, 21, 17) VAR y0 = IF(big, 76, 54) VAR c = MAX(6, INT(([w] - 2 - 2 * pd) / (fs * 0.53))) VAR s0 = Products[Product] & " "
+			VAR e1 = IF(LEN(s0) > 1, COALESCE(MAXX(FILTER(GENERATESERIES(1, c + 1), MID(s0, [Value], 1) = " "), [Value]), c), 0) VAR l1 = LEFT(s0, e1) VAR s1 = MID(s0, e1 + 1, 200)
+			VAR e2 = IF(LEN(s1) > 1, COALESCE(MAXX(FILTER(GENERATESERIES(1, c + 1), MID(s1, [Value], 1) = " "), [Value]), c), 0) VAR l2 = LEFT(s1, e2) VAR s2 = MID(s1, e2 + 1, 200)
+			VAR e3 = IF(LEN(s2) > 1, COALESCE(MAXX(FILTER(GENERATESERIES(1, c + 1), MID(s2, [Value], 1) = " "), [Value]), c), 0) VAR l3 = LEFT(s2, e3) VAR s3 = MID(s2, e3 + 1, 200)
+			VAR e4 = IF(LEN(s3) > 1, COALESCE(MAXX(FILTER(GENERATESERIES(1, c + 1), MID(s3, [Value], 1) = " "), [Value]), c), 0) VAR l4 = LEFT(s3, e4) VAR s4 = MID(s3, e4 + 1, 200)
+			VAR ml = INT(([h] - y0 - 12) / lh) + 1 VAR tx = [x] + pd VAR col = IF([k] = 1, "white", "%232C1958") RETURN "<rect x='" & (ROUND([x], 1)) & "' y='" & (ROUND([y], 1)) & "' width='" & (ROUND(MAX([w] - 6, 0), 1)) & "' height='" & (ROUND(MAX([h] - 6, 0), 1)) & "' rx='" & (ROUND(MIN(IF(big, 20, 16), MIN(MAX([w] - 6, 0), MAX([h] - 6, 0)) / 2), 1)) & "' fill='" & (SWITCH([k], 0, "%23F58BC4", 1, "%236B3FD4", 2, "%23B49CEF", 3, "%23B49CEF", "%23E0D8F5")) & "'/>" & IF([w] > 66 && [h] > 42, "<text x='" & (ROUND(tx, 1)) & "' y='" & (ROUND([y] + IF(big, 48, 32), 1)) & "' font-family='Segoe UI Light' font-size='" & (IF(big, 34, 22)) & "' fill='" & (col) & "'>" & (IF([r] >= 1000000, "£" & FORMAT([r] / 1000000, "0.00") & "M", IF([r] >= 10000, "£" & FORMAT([r] / 1000, "#,0") & "K", "£" & FORMAT([r] + 0, "#,0")))) & "</text>", "") & IF([w] > 66 && ml >= 1 && LEN(TRIM(l1)) > 0, "<text x='" & (ROUND(tx, 1)) & "' y='" & (ROUND([y] + y0 + 0 * lh, 1)) & "' font-size='" & (fs) & "' fill='" & (col) & "'>" & (SUBSTITUTE(TRIM(l1), "&", "&amp;")) & (IF(ml = 1 && LEN(TRIM(s1)) > 0, "…", "")) & "</text>", "") & IF([w] > 66 && ml >= 2 && LEN(TRIM(l2)) > 0, "<text x='" & (ROUND(tx, 1)) & "' y='" & (ROUND([y] + y0 + 1 * lh, 1)) & "' font-size='" & (fs) & "' fill='" & (col) & "'>" & (SUBSTITUTE(TRIM(l2), "&", "&amp;")) & (IF(ml = 2 && LEN(TRIM(s2)) > 0, "…", "")) & "</text>", "") & IF([w] > 66 && ml >= 3 && LEN(TRIM(l3)) > 0, "<text x='" & (ROUND(tx, 1)) & "' y='" & (ROUND([y] + y0 + 2 * lh, 1)) & "' font-size='" & (fs) & "' fill='" & (col) & "'>" & (SUBSTITUTE(TRIM(l3), "&", "&amp;")) & (IF(ml = 3 && LEN(TRIM(s3)) > 0, "…", "")) & "</text>", "") & IF([w] > 66 && ml >= 4 && LEN(TRIM(l4)) > 0, "<text x='" & (ROUND(tx, 1)) & "' y='" & (ROUND([y] + y0 + 3 * lh, 1)) & "' font-size='" & (fs) & "' fill='" & (col) & "'>" & (SUBSTITUTE(TRIM(l4), "&", "&amp;")) & (IF(ml = 4 && LEN(TRIM(s4)) > 0, "…", "")) & "</text>", ""), "") & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 1b02dcbf-5689-5a27-ad37-e769a425c86e
+		dataCategory: ImageUrl
+
+	measure 'SVG Order Times' =
+			VAR t = ADDCOLUMNS(SUMMARIZE(Sales, Dates[DayNo], Sales[Hour]), "o", [Orders])
+			VAR mx = MAXX(t, [o])
+			VAR s = DIVIDE(SUMX(FILTER(t, Sales[Hour] >= 10 && Sales[Hour] <= 15), [o]), SUMX(t, [o])) + 0
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='556' height='379' viewBox='0 0 556 379' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<path d='M80 22h0M118 22h0M156 22h0M194 22h0M232 22h0M270 22h0M308 22h0M346 22h0M384 22h0M422 22h0M460 22h0M498 22h0M536 22h0M80 65h0M118 65h0M156 65h0M194 65h0M232 65h0M270 65h0M308 65h0M346 65h0M384 65h0M422 65h0M460 65h0M498 65h0M536 65h0M80 108h0M118 108h0M156 108h0M194 108h0M232 108h0M270 108h0M308 108h0M346 108h0M384 108h0M422 108h0M460 108h0M498 108h0M536 108h0M80 151h0M118 151h0M156 151h0M194 151h0M232 151h0M270 151h0M308 151h0M346 151h0M384 151h0M422 151h0M460 151h0M498 151h0M536 151h0M80 194h0M118 194h0M156 194h0M194 194h0M232 194h0M270 194h0M308 194h0M346 194h0M384 194h0M422 194h0M460 194h0M498 194h0M536 194h0M80 237h0M118 237h0M156 237h0M194 237h0M232 237h0M270 237h0M308 237h0M346 237h0M384 237h0M422 237h0M460 237h0M498 237h0M536 237h0M80 280h0M118 280h0M156 280h0M194 280h0M232 280h0M270 280h0M308 280h0M346 280h0M384 280h0M422 280h0M460 280h0M498 280h0M536 280h0' stroke='%23CFC3EA' stroke-width='3.2' stroke-linecap='round'/><text x='0' y='27' font-size='15' fill='%23665C82'>Mon</text><text x='0' y='70' font-size='15' fill='%23665C82'>Tue</text><text x='0' y='113' font-size='15' fill='%23665C82'>Wed</text><text x='0' y='156' font-size='15' fill='%23665C82'>Thu</text><text x='0' y='199' font-size='15' fill='%23665C82'>Fri</text><text x='0' y='242' font-size='15' fill='%23665C82'>Sat</text><text x='0' y='285' font-size='15' fill='%23665C82'>Sun</text><text x='80' y='322' font-size='14' text-anchor='middle' fill='%23665C82'>7:00</text><text x='156' y='322' font-size='14' text-anchor='middle' fill='%23665C82'>9:00</text><text x='232' y='322' font-size='14' text-anchor='middle' fill='%23665C82'>11:00</text><text x='308' y='322' font-size='14' text-anchor='middle' fill='%23665C82'>13:00</text><text x='384' y='322' font-size='14' text-anchor='middle' fill='%23665C82'>15:00</text><text x='460' y='322' font-size='14' text-anchor='middle' fill='%23665C82'>17:00</text><text x='536' y='322' font-size='14' text-anchor='middle' fill='%23665C82'>19:00</text>" &
+			CONCATENATEX(FILTER(t, Sales[Hour] >= 7 && Sales[Hour] <= 19), "<circle cx='" & (80 + (Sales[Hour] - 7) * 38) & "' cy='" & (22 + (Dates[DayNo] - 1) * 43) & "' r='" & (ROUND(MAX(1.6, 18.5 * SQRT(DIVIDE([o], mx))), 1)) & "' fill='" & (IF(Sales[Hour] >= 10 && Sales[Hour] <= 15, "%23F58BC4", "%236B3FD4")) & "'/>", "") &
+			"<circle cx='8' cy='359' r='7' fill='%23F58BC4'/><text x='24' y='364' font-size='15'>10:00 to 15:59, " & (FORMAT(s * 100, "0.0")) & "%25 of orders</text><circle cx='326' cy='359' r='7' fill='%236B3FD4'/><text x='342' y='364' font-size='15'>Other hours</text>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 6f67643c-cfc7-5038-975b-82ff14cff40f
+		dataCategory: ImageUrl
+
+	measure 'SVG UK Share Map' =
+			VAR sold = SELECTCOLUMNS(FILTER(ADDCOLUMNS(VALUES(Countries[CountryID]), "r", [Revenue]), [r] > 0), "id", Countries[CountryID] + 0, "r", [r])
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='356' height='379' viewBox='0 0 356 379' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='-6' y='70' font-family='Segoe UI Light' font-size='88'>" & (FORMAT(([UK Share of Revenue] + 0) * 100, "0.0")) & "%25</text><g transform='translate(100 112) scale(.605)' stroke='%23F58BC4' stroke-width='1.4' stroke-linejoin='round'>" &
+			CONCATENATEX('Europe Shapes', VAR s = 'Europe Shapes'[CountryKey] VAR r = MAXX(FILTER(sold, [id] = s), [r]) RETURN "<path fill='" & (IF('Europe Shapes'[Shape] = "United Kingdom", "%232C1958", IF(r > 0, "%23FDE6F2", "%23F9B3D9"))) & "' d='" & ('Europe Shapes'[Path]) & "'/>", "") &
+			"</g><g font-size='14' fill='%2354254F'><text x='0' y='326'>Pale areas are</text><text x='0' y='346'>other countries</text><text x='0' y='366'>with sales</text></g>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: eee5fd88-60b9-5000-b611-856f77b8619c
+		dataCategory: ImageUrl
+
+	measure 'SVG World Bubbles' =
+			VAR a = FILTER(ADDCOLUMNS(SUMMARIZE(Countries, Countries[Country], Countries[MapX], Countries[MapY], Countries[LabelX], Countries[LabelY], Countries[LabelAnchor]), "r", [Revenue]), [r] > 0 && NOT ISBLANK(Countries[MapX]))
+			VAR mx = MAXX(a, [r])
+			VAR n = COUNTROWS(a)
+			VAR t = ADDCOLUMNS(a, "rad", MAX(3.6, 44 * SQRT(DIVIDE([r], mx))))
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1080' height='560' viewBox='0 0 1080 560' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & CONCATENATEX(t, VAR b = [rad] RETURN "<circle cx='" & (Countries[MapX]) & "' cy='" & (Countries[MapY]) & "' r='" & (ROUND(b, 1)) & "' fill='%23F58BC4' " & (IF(b > 20, "fill-opacity='.5'", "stroke='%232C1958' stroke-width='1.5'")) & "/>", "", [r], DESC) &
+			CONCATENATEX(FILTER(t, n <= 3 || NOT ISBLANK(Countries[LabelX])), VAR e = Countries[LabelAnchor] = "end" VAR nm = SWITCH(Countries[Country], "United Arab Emirates", "UAE", "United States", "USA", Countries[Country]) VAR v = IF([r] >= 1000000, "£" & FORMAT([r] / 1000000, "0.00") & "M", IF([r] >= 10000, "£" & FORMAT([r] / 1000, "#,0") & "K", "£" & FORMAT([r] + 0, "#,0"))) VAR x = Countries[MapX] + IF(e, -1, 1) * ([rad] + 10) VAR y = Countries[MapY] + COALESCE(Countries[LabelY], 0) VAR w = MAX(LEN(nm) * 8.6, LEN(v) * 9) + 14 RETURN "<rect x='" & (ROUND(x - IF(e, w - 7, 7), 1)) & "' y='" & (ROUND(y - 17, 1)) & "' width='" & (ROUND(w, 1)) & "' height='43' rx='10' fill='%232C1958' opacity='.88'/><text x='" & (ROUND(x, 1)) & "' y='" & (ROUND(y, 1)) & "' font-size='15' font-weight='600' fill='white' text-anchor='" & (IF(e, "end", "start")) & "'>" & (nm) & "</text><text x='" & (ROUND(x, 1)) & "' y='" & (ROUND(y + 19, 1)) & "' font-size='15' fill='%23EAE4F8' text-anchor='" & (IF(e, "end", "start")) & "'>" & (v) & "</text>", "") & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: bc1f8320-c3a5-5b12-ad74-a3b4bf15b54e
+		dataCategory: ImageUrl
+
+	measure 'SVG Europe Map' =
+			VAR sold = SELECTCOLUMNS(FILTER(ADDCOLUMNS(VALUES(Countries[CountryID]), "r", [Revenue]), [r] > 0), "id", Countries[CountryID] + 0, "r", [r])
+			VAR t = TOPN(7, FILTER(ADDCOLUMNS(VALUES(Countries[Country]), "r", [Revenue]), [r] > 0 && Countries[Country] <> "United Kingdom"), [r], DESC, Countries[Country], ASC)
+			VAR mx = MAXX(t, [r])
+			VAR p = ADDCOLUMNS(t, "k", VAR c = [r] VAR n = Countries[Country] RETURN COUNTROWS(FILTER(t, [r] > c || ([r] = c && Countries[Country] < n))) + 0)
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='472' height='835' viewBox='0 0 472 835' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<clipPath id='c'><rect width='423' height='440' rx='24'/></clipPath><g transform='translate(24 0)' clip-path='url(%23c)' stroke='white' stroke-width='1.4' stroke-linejoin='round'>" &
+			CONCATENATEX('Europe Shapes', VAR s = 'Europe Shapes'[CountryKey] VAR r = MAXX(FILTER(sold, [id] = s), [r]) RETURN "<path fill='" & (IF(ISBLANK(r), "%23EFEAF8", IF('Europe Shapes'[Shape] = "United Kingdom", "%23F58BC4", IF(r >= 300000, "%233F1F8C", IF(r >= 100000, "%236B3FD4", IF(r >= 50000, "%239A78E6", "%23C6B1F4")))))) & "' d='" & ('Europe Shapes'[Path]) & "'/>", "") &
+			"</g><text x='144' y='241' font-size='14' font-weight='600' text-anchor='middle'>UK</text><circle cx='7' cy='461' r='7' fill='%23F58BC4'/><text x='21' y='466' font-size='14.5'>UK</text><circle cx='165' cy='461' r='7' fill='%233F1F8C'/><text x='179' y='466' font-size='14.5'>£300K or more</text><circle cx='323' cy='461' r='7' fill='%236B3FD4'/><text x='337' y='466' font-size='14.5'>£100K to £300K</text><circle cx='7' cy='488' r='7' fill='%239A78E6'/><text x='21' y='493' font-size='14.5'>£50K to £100K</text><circle cx='165' cy='488' r='7' fill='%23C6B1F4'/><text x='179' y='493' font-size='14.5'>Under £50K</text><circle cx='323' cy='488' r='7' fill='%23EFEAF8' stroke='%23CFC3EA'/><text x='337' y='493' font-size='14.5'>No sales</text><line x1='0' x2='464' y1='518' y2='518' stroke='%23E2DAF2'/><text x='0' y='552' font-size='18'>Largest markets after the UK</text>" &
+			CONCATENATEX(p, VAR y = 590 + [k] * 35 VAR w = 270 * DIVIDE([r], mx) RETURN "<text x='0' y='" & (y + 5) & "'>" & (SUBSTITUTE(Countries[Country], "&", "&amp;")) & "</text><rect x='122' y='" & (y - 6) & "' width='" & (ROUND(w, 1)) & "' height='12' rx='" & (ROUND(MIN(6, w / 2), 1)) & "' fill='%236B3FD4'/><text x='468' y='" & (y + 5) & "' text-anchor='end'>" & (IF([r] >= 1000000, "£" & FORMAT([r] / 1000000, "0.00") & "M", IF([r] >= 10000, "£" & FORMAT([r] / 1000, "#,0") & "K", "£" & FORMAT([r] + 0, "#,0")))) & "</text>", "") & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 4cf36d77-8eee-55ad-a004-72b2c838affd
+		dataCategory: ImageUrl
+
+	measure 'SVG Orders From Abroad' =
+			VAR a = [Average Order Outside UK]
+			VAR u = [Average Order UK]
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='288' height='259' viewBox='0 0 288 259' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='-6' y='92' font-family='Segoe UI Light' font-size='" & (IF(a >= 10000, 76, 96)) & "'>" & (IF(ISBLANK(a), "None", "£" & FORMAT(a, "#,0"))) & "</text><g font-size='17'><text x='0' y='146'>" & (IF(ISBLANK(a), "No orders from abroad", IF(ISBLANK(u), "No UK orders to compare", "against £" & FORMAT(u, "#,0") & " in the UK."))) & "</text><text x='0' y='174'>" & (IF(ISBLANK(a) || ISBLANK(u), "in this selection.", "Orders from abroad are")) & "</text><text x='0' y='200'>" & (IF(ISBLANK(a) || ISBLANK(u), "", FORMAT(DIVIDE(a, u), "0.0") & " times the size.")) & "</text></g>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 33e5963f-23eb-58dc-bf55-275e16d26b1d
+		dataCategory: ImageUrl
+
+	measure 'SVG Average Order by Country' =
+			VAR e = FILTER(ADDCOLUMNS(VALUES(Countries[Country]), "o", [Orders], "a", [Average Order]), [o] >= 40)
+			VAR t = TOPN(7, FILTER(e, Countries[Country] <> "United Kingdom"), [a], DESC, Countries[Country], ASC)
+			VAR p = ADDCOLUMNS(t, "k", VAR c = [a] VAR n = Countries[Country] RETURN COUNTROWS(FILTER(t, [a] > c || ([a] = c && Countries[Country] < n))) + 0)
+			VAR z = UNION(p, ADDCOLUMNS(FILTER(e, Countries[Country] = "United Kingdom"), "k", COUNTROWS(t) + 0))
+			VAR mx = MAXX(z, [a])
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='648' height='259' viewBox='0 0 648 259' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & CONCATENATEX(z, VAR x = [k] * 81 VAR h = 170 * DIVIDE([a], mx) RETURN "<rect x='" & (x + 10) & "' y='" & (ROUND(222 - h, 1)) & "' width='50' height='" & (ROUND(h, 1)) & "' rx='" & (ROUND(MIN(16, h / 2), 1)) & "' fill='" & (IF(Countries[Country] = "United Kingdom", "%23F58BC4", "%236B3FD4")) & "'/><text x='" & (x + 35) & "' y='" & (ROUND(214 - h, 1)) & "' font-size='15.5' text-anchor='middle'>£" & (FORMAT([a], "#,0")) & "</text><text x='" & (x + 35) & "' y='247' font-size='13.5' text-anchor='middle'>" & (SWITCH(Countries[Country], "United Kingdom", "UK", "Channel Islands", "Channel Is.", "United Arab Emirates", "UAE", "United States", "USA", Countries[Country])) & "</text>", "") &
+			IF(COUNTROWS(z) = 0, "<text x='0' y='120' fill='%23665C82'>No country has 40 orders in this selection.</text>", "") & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: ad34d5cd-027e-5102-883e-a30b10edfb13
+		dataCategory: ImageUrl
+
+	measure 'SVG Segment Shares' =
+			VAR s = ADDCOLUMNS({("Champions", 0, "%236B3FD4", "white"), ("Promising", 1, "%23F58BC4", "%232C1958"), ("At Risk", 2, "%23B49CEF", "%232C1958"), ("Hibernating", 3, "%23E0D8F5", "%232C1958")}, "n", VAR g = [Value1] RETURN CALCULATE([Customer Count], KEEPFILTERS(TREATAS({g}, Customers[Segment]))) + 0, "r", VAR g = [Value1] RETURN CALCULATE([Revenue], KEEPFILTERS(TREATAS({g}, Customers[Segment]))) + 0)
+			VAR tn = SUMX(s, [n])
+			VAR tr = SUMX(s, [r])
+			VAR p = ADDCOLUMNS(s, "w1", 1390 * DIVIDE([n], tn), "w2", 1390 * DIVIDE([r], tr), "x1", VAR i = [Value2] RETURN 1390 * DIVIDE(SUMX(FILTER(s, [Value2] < i), [n]), tn) + 0, "x2", VAR i = [Value2] RETURN 1390 * DIVIDE(SUMX(FILTER(s, [Value2] < i), [r]), tr) + 0)
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1568' height='327' viewBox='0 0 1568 327' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='0' y='70' font-size='17'>Customers</text><text x='0' y='102' font-family='Segoe UI Light' font-size='30'>" & (FORMAT(tn + 0, "#,0")) & "</text><text x='0' y='250' font-size='17'>Revenue</text><text x='0' y='282' font-family='Segoe UI Light' font-size='30'>" & (IF(tr >= 1000000, "£" & FORMAT(tr / 1000000, "0.00") & "M", IF(tr >= 10000, "£" & FORMAT(tr / 1000, "#,0") & "K", "£" & FORMAT(tr + 0, "#,0")))) & "</text>" &
+			CONCATENATEX(FILTER(p, [n] > 0), VAR a = 178 + [x1] VAR w = [w1] VAR b = 178 + [x2] VAR u = [w2] VAR f = [Value3] VAR c = [Value4] RETURN "<path d='M" & (ROUND(a + 2, 1)) & " 110C" & (ROUND(a + 2, 1)) & " 168 " & (ROUND(b + 2, 1)) & " 168 " & (ROUND(b + 2, 1)) & " 226L" & (ROUND(b + u - 2, 1)) & " 226C" & (ROUND(b + u - 2, 1)) & " 168 " & (ROUND(a + w - 2, 1)) & " 168 " & (ROUND(a + w - 2, 1)) & " 110Z' fill='" & (f) & "' opacity='.2'/><rect x='" & (ROUND(a + 2, 1)) & "' y='46' width='" & (ROUND(MAX(w - 4, 0), 1)) & "' height='64' rx='" & (ROUND(MIN(22, MAX(w - 4, 0) / 2), 1)) & "' fill='" & (f) & "'/><rect x='" & (ROUND(b + 2, 1)) & "' y='226' width='" & (ROUND(MAX(u - 4, 0), 1)) & "' height='64' rx='" & (ROUND(MIN(22, MAX(u - 4, 0) / 2), 1)) & "' fill='" & (f) & "'/><text x='" & (ROUND(a + 8, 1)) & "' y='34' font-size='17'>" & (IF(w > 90, [Value1], "")) & "</text>" & "<text x='" & (ROUND(a + IF(w < 100, w / 2, 22), 1)) & "' y='84' font-size='" & (IF(w < 100, 16, 19)) & "' text-anchor='" & (IF(w < 100, "middle", "start")) & "' fill='" & (c) & "'>" & (IF(w >= 48, FORMAT(DIVIDE([n], tn) * 100, "0.0") & "%25", "")) & "</text>" & "<text x='" & (ROUND(b + IF(u < 100, u / 2, 22), 1)) & "' y='264' font-size='" & (IF(u < 100, 16, 19)) & "' text-anchor='" & (IF(u < 100, "middle", "start")) & "' fill='" & (c) & "'>" & (IF(u >= 48, FORMAT(DIVIDE([r], tr) * 100, "0.0") & "%25", "")) & "</text>", "") & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 008d6b05-559b-56c5-9316-d843b0ea569d
+		dataCategory: ImageUrl
+
+	measure 'SVG Segment Champions' =
+			VAR n = CALCULATE([Customer Count], KEEPFILTERS(Customers[Segment] = "Champions")) + 0
+			VAR a = CALCULATE(MEDIAN(Customers[DaysSinceLastOrder]), KEEPFILTERS(Customers[Segment] = "Champions"))
+			VAR b = CALCULATE(MEDIAN(Customers[Orders]), KEEPFILTERS(Customers[Segment] = "Champions"))
+			VAR e = CALCULATE(MEDIAN(Customers[TotalSpend]), KEEPFILTERS(Customers[Segment] = "Champions"))
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='332' height='399' viewBox='0 0 332 399' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='-4' y='64' font-family='Segoe UI Light' font-size='78' fill='white'>" & (FORMAT(n, "#,0")) & "</text><text x='0' y='94' fill='%23E3D9FB'>customers</text><line x1='0' x2='332' y1='118' y2='118' stroke='%238A66E0'/><text x='0' y='152' fill='white'>Days since last order</text><text x='332' y='156' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='white'>" & (IF(n > 0, FORMAT(a, "#,0"), "–")) & "</text><line x1='0' x2='332' y1='172' y2='172' stroke='%238A66E0'/><text x='0' y='206' fill='white'>Orders each</text><text x='332' y='210' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='white'>" & (IF(n > 0, FORMAT(b, "#,0"), "–")) & "</text><line x1='0' x2='332' y1='226' y2='226' stroke='%238A66E0'/><text x='0' y='260' fill='white'>Spend each</text><text x='332' y='264' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='white'>" & (IF(n > 0, "£" & FORMAT(e, "#,0"), "–")) & "</text><rect x='0' y='312' width='100' height='34' rx='17' fill='%23F58BC4'/><text x='50.0' y='335' font-weight='600' text-anchor='middle' fill='%232C1958'>Protect</text><text x='0' y='378' fill='white'>Check in after 45 days with no order</text>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 7ccf65ad-5e06-5da0-99c1-8efa7bf81026
+		dataCategory: ImageUrl
+
+	measure 'SVG Segment Promising' =
+			VAR n = CALCULATE([Customer Count], KEEPFILTERS(Customers[Segment] = "Promising")) + 0
+			VAR a = CALCULATE(MEDIAN(Customers[DaysSinceLastOrder]), KEEPFILTERS(Customers[Segment] = "Promising"))
+			VAR b = CALCULATE(MEDIAN(Customers[Orders]), KEEPFILTERS(Customers[Segment] = "Promising"))
+			VAR e = CALCULATE(MEDIAN(Customers[TotalSpend]), KEEPFILTERS(Customers[Segment] = "Promising"))
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='332' height='399' viewBox='0 0 332 399' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='-4' y='64' font-family='Segoe UI Light' font-size='78' fill='%232C1958'>" & (FORMAT(n, "#,0")) & "</text><text x='0' y='94' fill='%2354254F'>customers</text><line x1='0' x2='332' y1='118' y2='118' stroke='%23DB74B0'/><text x='0' y='152' fill='%232C1958'>Days since last order</text><text x='332' y='156' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, FORMAT(a, "#,0"), "–")) & "</text><line x1='0' x2='332' y1='172' y2='172' stroke='%23DB74B0'/><text x='0' y='206' fill='%232C1958'>Orders each</text><text x='332' y='210' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, FORMAT(b, "#,0"), "–")) & "</text><line x1='0' x2='332' y1='226' y2='226' stroke='%23DB74B0'/><text x='0' y='260' fill='%232C1958'>Spend each</text><text x='332' y='264' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, "£" & FORMAT(e, "#,0"), "–")) & "</text><rect x='0' y='312' width='73' height='34' rx='17' fill='%232C1958'/><text x='36.5' y='335' font-weight='600' text-anchor='middle' fill='white'>Grow</text><text x='0' y='378' fill='%232C1958'>Suggest related products now</text>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 9d74d4ae-0191-5e8c-a52a-634424ca563b
+		dataCategory: ImageUrl
+
+	measure 'SVG Segment At Risk' =
+			VAR n = CALCULATE([Customer Count], KEEPFILTERS(Customers[Segment] = "At Risk")) + 0
+			VAR a = CALCULATE(MEDIAN(Customers[DaysSinceLastOrder]), KEEPFILTERS(Customers[Segment] = "At Risk"))
+			VAR b = CALCULATE(MEDIAN(Customers[Orders]), KEEPFILTERS(Customers[Segment] = "At Risk"))
+			VAR e = CALCULATE(MEDIAN(Customers[TotalSpend]), KEEPFILTERS(Customers[Segment] = "At Risk"))
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='332' height='399' viewBox='0 0 332 399' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='-4' y='64' font-family='Segoe UI Light' font-size='78' fill='%232C1958'>" & (FORMAT(n, "#,0")) & "</text><text x='0' y='94' fill='%23665C82'>customers</text><line x1='0' x2='332' y1='118' y2='118' stroke='%23E2DAF2'/><text x='0' y='152' fill='%232C1958'>Days since last order</text><text x='332' y='156' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, FORMAT(a, "#,0"), "–")) & "</text><line x1='0' x2='332' y1='172' y2='172' stroke='%23E2DAF2'/><text x='0' y='206' fill='%232C1958'>Orders each</text><text x='332' y='210' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, FORMAT(b, "#,0"), "–")) & "</text><line x1='0' x2='332' y1='226' y2='226' stroke='%23E2DAF2'/><text x='0' y='260' fill='%232C1958'>Spend each</text><text x='332' y='264' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, "£" & FORMAT(e, "#,0"), "–")) & "</text><rect x='0' y='312' width='110' height='34' rx='17' fill='%232C1958'/><text x='55.0' y='335' font-weight='600' text-anchor='middle' fill='white'>Win back</text><text x='0' y='378' fill='%232C1958'>Remind at 60 days, offer at 90</text>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: a4250beb-55ef-5b98-80cf-43db71625f20
+		dataCategory: ImageUrl
+
+	measure 'SVG Segment Hibernating' =
+			VAR n = CALCULATE([Customer Count], KEEPFILTERS(Customers[Segment] = "Hibernating")) + 0
+			VAR a = CALCULATE(MEDIAN(Customers[DaysSinceLastOrder]), KEEPFILTERS(Customers[Segment] = "Hibernating"))
+			VAR b = CALCULATE(MEDIAN(Customers[Orders]), KEEPFILTERS(Customers[Segment] = "Hibernating"))
+			VAR e = CALCULATE(MEDIAN(Customers[TotalSpend]), KEEPFILTERS(Customers[Segment] = "Hibernating"))
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='332' height='399' viewBox='0 0 332 399' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='-4' y='64' font-family='Segoe UI Light' font-size='78' fill='%232C1958'>" & (FORMAT(n, "#,0")) & "</text><text x='0' y='94' fill='%23665C82'>customers</text><line x1='0' x2='332' y1='118' y2='118' stroke='%23E2DAF2'/><text x='0' y='152' fill='%232C1958'>Days since last order</text><text x='332' y='156' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, FORMAT(a, "#,0"), "–")) & "</text><line x1='0' x2='332' y1='172' y2='172' stroke='%23E2DAF2'/><text x='0' y='206' fill='%232C1958'>Orders each</text><text x='332' y='210' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, FORMAT(b, "#,0"), "–")) & "</text><line x1='0' x2='332' y1='226' y2='226' stroke='%23E2DAF2'/><text x='0' y='260' fill='%232C1958'>Spend each</text><text x='332' y='264' font-family='Segoe UI Light' font-size='30' text-anchor='end' fill='%232C1958'>" & (IF(n > 0, "£" & FORMAT(e, "#,0"), "–")) & "</text><rect x='0' y='312' width='146' height='34' rx='17' fill='%232C1958'/><text x='73.0' y='335' font-weight='600' text-anchor='middle' fill='white'>Spend little</text><text x='0' y='378' fill='%232C1958'>One email before the Christmas peak</text>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: a2c1209e-f726-5f95-939b-e13dc998eac0
+		dataCategory: ImageUrl
+
+	measure 'SVG Cohort Heatmap' =
+			VAR z = ADDCOLUMNS(VALUES(Customers[FirstOrderMonth]), "s", [Customer Count], "i", DATEDIFF(DATE(2009, 12, 1), Customers[FirstOrderMonth], MONTH))
+			VAR v = ADDCOLUMNS(SUMMARIZE(Sales, Customers[FirstOrderMonth], Sales[MonthsSinceFirst]), "b", CALCULATE(DISTINCTCOUNT(Sales[CustomerID])))
+			VAR k = SELECTCOLUMNS(v, "km", Customers[FirstOrderMonth] + 0, "kj", Sales[MonthsSinceFirst] + 0, "kb", [b])
+			VAR c = ADDCOLUMNS(FILTER(CROSSJOIN(z, SELECTCOLUMNS(GENERATESERIES(1, 24), "j", [Value])), [i] + [j] <= 24), "p", VAR m = Customers[FirstOrderMonth] + 0 VAR n = [j] RETURN DIVIDE(SUMX(FILTER(k, [km] = m && [kj] = n), [kb]), [s]) + 0)
+			VAR g = FILTER(c, [i] < 12 && [j] <= 12)
+			VAR d = ADDCOLUMNS(g, "top", VAR m = [i] VAR me = [p] RETURN me > 0 && me >= MAXX(FILTER(g, [i] = m), [p]) - 0.00001)
+			VAR av = FILTER(ADDCOLUMNS(GENERATESERIES(1, 12), "a", VAR j = [Value] RETURN AVERAGEX(FILTER(c, [j] = j), [p])), NOT ISBLANK([a]))
+			VAR mx = MAX(0.5, MAX(MAXX(g, [p]), MAXX(av, [a])))
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='936' height='835' viewBox='0 0 936 835' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<g font-size='14.5' fill='%23665C82'><text x='0' y='18'>First order</text><text x='164' y='18' text-anchor='end'>Customers</text><g text-anchor='middle' font-size='15'><text x='210' y='18'>1</text><text x='272.5' y='18'>2</text><text x='335' y='18'>3</text><text x='397.5' y='18'>4</text><text x='460' y='18'>5</text><text x='522.5' y='18'>6</text><text x='585' y='18'>7</text><text x='647.5' y='18'>8</text><text x='710' y='18'>9</text><text x='772.5' y='18'>10</text><text x='835' y='18'>11</text><text x='897.5' y='18'>12</text></g></g><rect x='0' y='29' width='936' height='64' rx='20' fill='%232C1958'/><text x='14' y='67' font-weight='600' fill='white'>Average</text><path fill='%23F58BC4' d='" &
+			CONCATENATEX(av, VAR h = 34 * [a] / mx VAR r = MIN(5, h / 2) RETURN IF(h > 0, "M" & (ROUND(186 + ([Value] - 1) * 62.5, 1)) & " " & (85) & "v" & (ROUND(r - h, 1)) & "q0 " & (ROUND(-r, 1)) & " 5 " & (ROUND(-r, 1)) & "h38q5 0 5 " & (ROUND(r, 1)) & "v" & (ROUND(h - r, 1)) & "z", ""), "") &
+			"'/><g font-size='13.5' text-anchor='middle' fill='white'>" &
+			CONCATENATEX(av, "<text x='" & (ROUND(186 + ([Value] - 1) * 62.5 + 24, 1)) & "' y='" & (ROUND(81 - 34 * [a] / mx, 1)) & "'>" & (FORMAT([a] * 100, "0")) & "%25</text>", "") &
+			"</g>" &
+			CONCATENATEX(FILTER(z, [i] < 12), "<text x='0' y='" & (93 + ([i] + 1) * 56.5 - 10) & "'>" & (FORMAT(Customers[FirstOrderMonth], "mmm yyyy")) & "</text><text x='164' y='" & (93 + ([i] + 1) * 56.5 - 10) & "' text-anchor='end' fill='%23665C82'>" & (FORMAT([s], "#,0")) & "</text><path d='M182 " & (93 + ([i] + 1) * 56.5 + 0.5) & "h743' stroke='%23E2DAF2'/>", "") &
+			"<path fill='%23A287E4' d='" &
+			CONCATENATEX(FILTER(d, NOT [top]), VAR h = 34 * [p] / mx VAR r = MIN(5, h / 2) RETURN IF(h > 0, "M" & (ROUND(186 + ([j] - 1) * 62.5, 1)) & " " & (93 + ([i] + 1) * 56.5) & "v" & (ROUND(r - h, 1)) & "q0 " & (ROUND(-r, 1)) & " 5 " & (ROUND(-r, 1)) & "h38q5 0 5 " & (ROUND(r, 1)) & "v" & (ROUND(h - r, 1)) & "z", ""), "") &
+			"'/><path fill='%23F58BC4' d='" &
+			CONCATENATEX(FILTER(d, [top]), VAR h = 34 * [p] / mx VAR r = MIN(5, h / 2) RETURN IF(h > 0, "M" & (ROUND(186 + ([j] - 1) * 62.5, 1)) & " " & (93 + ([i] + 1) * 56.5) & "v" & (ROUND(r - h, 1)) & "q0 " & (ROUND(-r, 1)) & " 5 " & (ROUND(-r, 1)) & "h38q5 0 5 " & (ROUND(r, 1)) & "v" & (ROUND(h - r, 1)) & "z", ""), "") &
+			"'/><g font-size='13.5' text-anchor='middle'>" &
+			CONCATENATEX(d, "<text x='" & (ROUND(186 + ([j] - 1) * 62.5 + 24, 1)) & "' y='" & (ROUND(93 + ([i] + 1) * 56.5 - 4 - 34 * [p] / mx, 1)) & "'" & (IF([top], " font-weight='600'", "")) & ">" & (FORMAT([p] * 100, "0")) & "%25</text>", "") &
+			"</g><text x='0' y='802' font-size='14.5' fill='%23665C82'>December 2009 includes customers who first ordered before the data starts</text><circle cx='772' cy='797' r='7' fill='%23F58BC4'/><text x='786' y='802' font-size='14.5'>Best month for group</text>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 307cf0e0-1db9-5af9-b065-22e3b4967928
+		dataCategory: ImageUrl
+
+	measure 'SVG Second Order Dots' =
+			VAR p = [Second Order Rate] + 0
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='552' height='347' viewBox='0 0 552 347' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & CONCATENATEX(GENERATESERIES(0, 99), "<circle cx='" & (14 + MOD([Value], 10) * 28.5) & "' cy='" & (24 + INT([Value] / 10) * 29) & "' r='10.5' fill='" & (IF([Value] < ROUND(p * 100, 0), "%23F58BC4", "%234B3A7C")) & "'/>", "") &
+			"<g text-anchor='end' fill='white'><text x='552' y='144' font-family='Segoe UI Light' font-size='80'>" & (FORMAT(p * 100, "0.0")) & "%25</text><text x='552' y='180' font-size='17' fill='%23EAE4F8'>order at least twice</text><text x='552' y='258' font-family='Segoe UI Light' font-size='40'>" & (IF(p > 0, FORMAT([Median Days to Second Order], "0") & " days", "–")) & "</text><text x='552' y='286' font-size='15.5' fill='%23C9BFE6'>typical wait for the second order</text></g>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: bf953b8f-cacd-56de-9213-7eb60c90d963
+		dataCategory: ImageUrl
+
+	measure 'SVG Time to Second Order' =
+			VAR n = COUNTROWS(Customers)
+			VAR t = ADDCOLUMNS({(0, 7, "1 week"), (1, 30, "30 days"), (2, 60, "60 days"), (3, 90, "90 days"), (4, 180, "6 months"), (5, 365, "1 year")}, "p", VAR k = [Value2] RETURN DIVIDE(COUNTROWS(FILTER(Customers, NOT ISBLANK(Customers[DaysToSecondOrder]) && Customers[DaysToSecondOrder] <= k)), n) + 0)
+			VAR mx = MAX(MAXX(t, [p]), 0.01)
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='552' height='175' viewBox='0 0 552 175' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & CONCATENATEX(t, VAR x = 10 + [Value1] * 92 VAR h = 112 * DIVIDE([p], mx) RETURN "<rect x='" & (x) & "' y='" & (ROUND(144 - h, 1)) & "' width='62' height='" & (ROUND(h, 1)) & "' rx='" & (ROUND(MIN(14, h / 2), 1)) & "' fill='%236B3FD4'/><text x='" & (x + 31) & "' y='" & (ROUND(136 - h, 1)) & "' text-anchor='middle'>" & (FORMAT([p] * 100, "0")) & "%25</text><text x='" & (x + 31) & "' y='167' font-size='14.5' text-anchor='middle'>" & ([Value3]) & "</text>", "") & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 46d6ae8f-ad1c-5f08-a03c-a1d238c92c04
+		dataCategory: ImageUrl
+
+	measure 'SVG Repeat Customer Value' =
+			VAR a = [Revenue per Repeat Customer]
+			VAR b = [Revenue per One-Time Customer]
+			VAR mx = MAX(a, b)
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='552' height='95' viewBox='0 0 552 95' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='0' y='28'>Repeat</text><rect x='92' y='11' width='" & (ROUND(370 * DIVIDE(a, mx) + 0, 1)) & "' height='24' rx='" & (ROUND(MIN(12, 185 * DIVIDE(a, mx) + 0), 1)) & "' fill='%23F58BC4'/><text x='552' y='28' font-size='17' text-anchor='end'>" & (IF(ISBLANK(a), "–", "£" & FORMAT(a, "#,0"))) & "</text>" &
+			"<text x='0' y='74'>One order</text><rect x='92' y='57' width='" & (ROUND(370 * DIVIDE(b, mx) + 0, 1)) & "' height='24' rx='" & (ROUND(MIN(12, 185 * DIVIDE(b, mx) + 0), 1)) & "' fill='%236B3FD4'/><text x='552' y='74' font-size='17' text-anchor='end'>" & (IF(ISBLANK(b), "–", "£" & FORMAT(b, "#,0"))) & "</text>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: de30512a-922d-537c-ba57-8da3bcc73e27
+		dataCategory: ImageUrl
+
+	measure 'SVG Next Year Curve' =
+			VAR b = SELECTCOLUMNS(FILTER(Customers, NOT ISBLANK(Customers[Spend2010])), "id", Customers[CustomerID], "m", Customers[PredictedSpend2011], "s", Customers[Spend2010], "a", Customers[ActualSpend2011])
+			VAR t = ADDCOLUMNS(b, "rp", RANKX(b, [m] - [id] / 1000000000, , DESC, DENSE), "rs", RANKX(b, [s] - [id] / 1000000000, , DESC, DENSE))
+			VAR n = COUNTROWS(b)
+			VAR tot = SUMX(b, [a])
+			VAR pts = UNION(GENERATESERIES(0, 10, 0.5), GENERATESERIES(11.0, 100.0, 1.0))
+			VAR q = [Top Quarter Share of 2011 Revenue] + 0
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='880' height='427' viewBox='0 0 880 427' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<rect x='50' y='10' width='202.5' height='350' fill='%23FCE3F1'/><g font-size='14.5' fill='%23665C82'><line x1='50' x2='860' y1='360.0' y2='360.0' stroke='%23E2DAF2'/><text x='38' y='365.0' text-anchor='end'>0%25</text><text x='50.0' y='384' text-anchor='middle'>0%25</text><line x1='50' x2='860' y1='272.5' y2='272.5' stroke='%23E2DAF2'/><text x='38' y='277.5' text-anchor='end'>25%25</text><text x='252.5' y='384' text-anchor='middle'>25%25</text><line x1='50' x2='860' y1='185.0' y2='185.0' stroke='%23E2DAF2'/><text x='38' y='190.0' text-anchor='end'>50%25</text><text x='455.0' y='384' text-anchor='middle'>50%25</text><line x1='50' x2='860' y1='97.5' y2='97.5' stroke='%23E2DAF2'/><text x='38' y='102.5' text-anchor='end'>75%25</text><text x='657.5' y='384' text-anchor='middle'>75%25</text><line x1='50' x2='860' y1='10.0' y2='10.0' stroke='%23E2DAF2'/><text x='38' y='15.0' text-anchor='end'>100%25</text><text x='860.0' y='384' text-anchor='middle'>100%25</text><text x='455' y='412' text-anchor='middle'>Share of customers, highest ranked first</text></g><line x1='50' y1='360' x2='860' y2='10' stroke='%23665C82' stroke-width='1.5' stroke-dasharray='6 4'/><path fill='none' stroke-linejoin='round' stroke-linecap='round' stroke='%23F58BC4' stroke-width='11' d='M" &
+			CONCATENATEX(pts, VAR k = ROUND(n * [Value] / 100, 0) RETURN ROUND(50 + [Value] * 8.1, 1) & " " & ROUND(360 - 350 * DIVIDE(SUMX(FILTER(t, [rs] <= k), [a]), tot), 1), "L", [Value], ASC) &
+			"'/><path fill='none' stroke-linejoin='round' stroke='%236B3FD4' stroke-width='3' d='M" &
+			CONCATENATEX(pts, VAR k = ROUND(n * [Value] / 100, 0) RETURN ROUND(50 + [Value] * 8.1, 1) & " " & ROUND(360 - 350 * DIVIDE(SUMX(FILTER(t, [rp] <= k), [a]), tot), 1), "L", [Value], ASC) &
+			"'/><circle cx='252.5' cy='" & (ROUND(360 - 350 * q, 1)) & "' r='7' fill='%232C1958' stroke='white' stroke-width='3'/><rect x='278' y='" & (ROUND(372 - 350 * q, 1)) & "' width='72' height='32' rx='16' fill='%232C1958'/><text x='314' y='" & (ROUND(393.5 - 350 * q, 1)) & "' font-weight='600' text-anchor='middle' fill='white'>" & (FORMAT(q * 100, "0.0")) & "%25</text><g font-size='15.5'><line x1='580' x2='614' y1='256' y2='256' stroke='%236B3FD4' stroke-width='3'/><text x='628' y='261'>Ranked by model</text><line x1='580' x2='614' y1='284' y2='284' stroke='%23F58BC4' stroke-width='11' stroke-linecap='round'/><text x='628' y='289'>Ranked by past spend</text><line x1='580' x2='614' y1='312' y2='312' stroke='%23665C82' stroke-width='1.5' stroke-dasharray='6 4'/><text x='628' y='317'>Random order</text></g>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 6d9cb1d4-2a29-5e15-9f08-a13993d199ef
+		dataCategory: ImageUrl
+
+	measure 'SVG Tier Shares' =
+			VAR t = ADDCOLUMNS({("Top", 0), ("High", 1), ("Medium", 2), ("Low", 3)}, "r", VAR g = [Value1] RETURN CALCULATE(SUM(Customers[ActualSpend2011]), KEEPFILTERS(TREATAS({g}, Customers[Tier]))) + 0, "n", VAR g = [Value1] RETURN CALCULATE(COUNTROWS(Customers), KEEPFILTERS(TREATAS({g}, Customers[Tier]))) + 0)
+			VAR tot = SUMX(t, [r])
+			VAR mx = MAXX(t, [r])
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='540' height='299' viewBox='0 0 540 299' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & CONCATENATEX(t, VAR x = [Value2] * 135 VAR h = MAX(8, 206 * DIVIDE([r], mx)) VAR inside = h > 60 RETURN "<rect x='" & (x) & "' y='" & (ROUND(240 - h, 1)) & "' width='122' height='" & (ROUND(h, 1)) & "' rx='" & (ROUND(MIN(24, h / 2), 1)) & "' fill='" & (IF([Value2] = 0, "%23F58BC4", "%236B3FD4")) & "'/><text x='" & (x + 61) & "' y='" & (ROUND(240 - h + IF(inside, 44, -10), 1)) & "' font-family='Segoe UI Light' font-size='30' text-anchor='middle' fill='" & (IF(inside && [Value2] > 0, "white", "%232C1958")) & "'>" & (FORMAT(DIVIDE([r], tot) * 100, "0.0")) & "%25</text><text x='" & (x + 61) & "' y='266' font-size='16.5' text-anchor='middle'>" & ([Value1]) & "</text><text x='" & (x + 61) & "' y='290' font-size='14.5' text-anchor='middle' fill='%23665C82'>£" & (FORMAT(DIVIDE([r], [n]) + 0, "#,0")) & " each</text>", "") & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 43b6886f-f0fe-59ef-af3e-ab04d0a12604
+		dataCategory: ImageUrl
+
+	measure 'SVG Did Not Return' =
+			VAR p = [Did Not Return Rate] + 0
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='299' viewBox='0 0 260 299' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<text x='-6' y='112' font-family='Segoe UI Light' font-size='108'>" & (FORMAT(p * 100, "0")) & "%25</text><rect x='0' y='146' width='260' height='22' rx='11' fill='%23FDE0EF'/><rect x='0' y='146' width='" & (ROUND(260 * p, 1)) & "' height='22' rx='" & (ROUND(MIN(11, 130 * p), 1)) & "' fill='%236B3FD4'/><g font-size='16.5'><text x='0' y='210'>bought nothing in 2011.</text><text x='0' y='236'>Reach them before they</text><text x='0' y='262'>pass 90 days.</text></g>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: 4d7fa3c6-20db-5f2e-9b97-b9e91dc10568
+		dataCategory: ImageUrl
+
+	measure 'SVG Win Back Totals' =
+			VAR v = [At Risk Spend]
+			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='608' height='835' viewBox='0 0 608 835' font-family='Segoe UI' font-size='16' fill='%232C1958'>" & "<g fill='white'><text x='-4' y='66' font-family='Segoe UI Light' font-size='62'>" & (FORMAT([At Risk Customers], "#,0")) & "</text><text x='0' y='98' font-size='15.5' fill='%23C9BFE6'>At Risk customers</text><text x='296' y='66' font-family='Segoe UI Light' font-size='62'>" & (IF(v >= 1000000, "£" & FORMAT(v / 1000000, "0.00") & "M", IF(v >= 10000, "£" & FORMAT(v / 1000, "#,0") & "K", "£" & FORMAT(v + 0, "#,0")))) & "</text><text x='300' y='98' font-size='15.5' fill='%23C9BFE6'>spent over the two years</text></g>" & "</svg>"
+		displayFolder: 5 Drawn visuals
+		lineageTag: af0c7502-87a0-5569-8fe3-85877e8da4fc
+		dataCategory: ImageUrl
+
+	measure 'SVG Win Back Bar' =
+			VAR v = [Win Back Spend]
+			VAR mx = CALCULATE(MAX(Customers[TotalSpend]), ALLSELECTED(Customers), KEEPFILTERS(Customers[Segment] = "At Risk"), KEEPFILTERS(Customers[DaysSinceLastOrder] > 60))
+			VAR w = MAX(6, 200 * DIVIDE(v, mx))
+			RETURN IF(NOT ISBLANK(v), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='210' height='24' viewBox='0 0 210 24'>" & "<rect x='0' y='5' width='" & (ROUND(w, 1)) & "' height='14' rx='" & (ROUND(MIN(7, w / 2), 1)) & "' fill='" & (IF(v = mx, "%23F58BC4", "%23A58FE0")) & "'/>" & "</svg>")
+		displayFolder: 5 Drawn visuals
+		lineageTag: 11bf5055-0981-5c2e-9556-9c5022bc063f
+		dataCategory: ImageUrl
+
+	column Value
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fc1685be-0e80-5f8a-b0bf-2f08451b59af
+		summarizeBy: none
+		sourceColumn: Value
+
+	partition 'Key Measures' = m
+		mode: import
+		source = #table(type table [Value = Int64.Type], {{1}})
+
+	annotation PBI_ResultType = Table
+

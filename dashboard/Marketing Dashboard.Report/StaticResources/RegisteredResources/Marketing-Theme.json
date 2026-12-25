@@ -1,0 +1,16 @@
+{
+  "name": "Marketing Theme",
+  "dataColors": [
+    "#6B3FD4",
+    "#F58BC4",
+    "#B49CEF",
+    "#E0D8F5",
+    "#2C1958",
+    "#9A78E6",
+    "#C6B1F4",
+    "#665C82"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#2C1958",
+  "tableAccent": "#F58BC4"
+}

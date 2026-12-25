@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Marketing Dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "908c3764-18e8-52a1-a7ad-2d36d53a74b9"
+  }
+}

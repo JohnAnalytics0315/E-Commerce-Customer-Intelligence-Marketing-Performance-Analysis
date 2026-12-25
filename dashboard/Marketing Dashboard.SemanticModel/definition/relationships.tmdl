@@ -1,0 +1,17 @@
+relationship b9cd38ca-1dd7-56d6-8cfc-0794893dfcdc
+	crossFilteringBehavior: bothDirections
+	fromColumn: Sales.CustomerID
+	toColumn: Customers.CustomerID
+
+relationship 3d95ac3d-7b68-59ea-9bc5-e05096abbc21
+	fromColumn: Sales.ProductID
+	toColumn: Products.ProductID
+
+relationship 39d4af00-ecb0-55d6-b807-23059cde79ea
+	fromColumn: Sales.CountryID
+	toColumn: Countries.CountryID
+
+relationship b471c69c-b478-5505-b9d7-96e52f9e9fd4
+	fromColumn: Sales.OrderDate
+	toColumn: Dates.Date
+

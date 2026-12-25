@@ -1,0 +1,31 @@
+/// Product names.
+table Products
+	lineageTag: 5604a9a7-48dd-5261-bdac-c5cb40e3a554
+
+	column ProductID
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: df73bf5f-96c2-5d39-baa8-e746e883a161
+		summarizeBy: none
+		sourceColumn: ProductID
+
+	column Product
+		dataType: string
+		lineageTag: 4fd6d7b3-a3dc-56c3-bf56-11a5ad1798cc
+		summarizeBy: none
+		sourceColumn: Product
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\products.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)), {{"ProductID", Int64.Type}, {"Product", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

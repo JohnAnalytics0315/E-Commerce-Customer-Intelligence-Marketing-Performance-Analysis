@@ -1,0 +1,5 @@
+# Local backup copies
+backup_*/
+
+# Jupyter
+.ipynb_checkpoints/

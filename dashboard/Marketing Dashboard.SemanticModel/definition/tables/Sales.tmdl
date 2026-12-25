@@ -1,0 +1,85 @@
+/// One row per order, product and country, after cleaning.
+table Sales
+	lineageTag: ca69e8ea-d151-52c1-b195-60881cc6428c
+
+	column OrderNo
+		dataType: string
+		lineageTag: 0fcbb41c-89a6-5fab-a973-76accff6bc6a
+		summarizeBy: none
+		sourceColumn: OrderNo
+
+	column CustomerID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0a45228e-db78-50bc-973d-4b36fe4deebd
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	column OrderDate
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 56fe6852-04f4-5cb8-8d3b-c7f111a21277
+		summarizeBy: none
+		sourceColumn: OrderDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 1403cc94-27fc-5efe-b65d-eff7b866ad63
+		summarizeBy: none
+		sourceColumn: Hour
+
+	column MonthsSinceFirst
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2a2bcb33-d67a-5328-b66a-332c3d46b4a5
+		summarizeBy: none
+		sourceColumn: MonthsSinceFirst
+
+	column CountryID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 305210b1-279d-554a-bc5a-a86b705425e6
+		summarizeBy: none
+		sourceColumn: CountryID
+
+	column ProductID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b83cf82b-c4cd-5a61-973a-12f5f2c44299
+		summarizeBy: none
+		sourceColumn: ProductID
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 6c99c6d6-4896-546f-8eec-73594c96ce6b
+		summarizeBy: none
+		sourceColumn: Quantity
+
+	column Revenue
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 4ef0c26e-0e35-5cbc-a74b-d7e623c528b4
+		summarizeBy: none
+		sourceColumn: Revenue
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\sales.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)), {{"OrderNo", type text}, {"CustomerID", Int64.Type}, {"OrderDate", type date}, {"Hour", Int64.Type}, {"MonthsSinceFirst", Int64.Type}, {"CountryID", Int64.Type}, {"ProductID", Int64.Type}, {"Quantity", Int64.Type}, {"Revenue", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

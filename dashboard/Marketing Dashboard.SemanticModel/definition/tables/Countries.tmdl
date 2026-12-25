@@ -1,0 +1,70 @@
+/// Countries, with their position on the world map.
+table Countries
+	lineageTag: 7f5a7817-df5d-5e4b-bce0-da87cd2b1454
+
+	column CountryID
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: fc897c90-da3e-546c-812d-ed7460834e83
+		summarizeBy: none
+		sourceColumn: CountryID
+
+	column Country
+		dataType: string
+		lineageTag: f022c625-6dba-5c9c-ba59-f12f340df4cc
+		summarizeBy: none
+		sourceColumn: Country
+
+	column MapX
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 063a4e93-6e23-5286-83d4-d140a70e1723
+		summarizeBy: none
+		sourceColumn: MapX
+
+	column MapY
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 681d4c2f-2c7b-595b-bb29-e2a174ad3a1d
+		summarizeBy: none
+		sourceColumn: MapY
+
+	column LabelX
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d9abdc94-e4a3-593b-8800-f26ede20a71f
+		summarizeBy: none
+		sourceColumn: LabelX
+
+	column LabelY
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8fabafc2-b1d2-5f7b-b664-e1b1deafaf93
+		summarizeBy: none
+		sourceColumn: LabelY
+
+	column LabelAnchor
+		dataType: string
+		isHidden
+		lineageTag: d6c53c71-c22b-547d-9de1-7f226bd1356f
+		summarizeBy: none
+		sourceColumn: LabelAnchor
+
+	partition Countries = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\countries.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)), {{"CountryID", Int64.Type}, {"Country", type text}, {"MapX", type number}, {"MapY", type number}, {"LabelX", Int64.Type}, {"LabelY", Int64.Type}, {"LabelAnchor", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

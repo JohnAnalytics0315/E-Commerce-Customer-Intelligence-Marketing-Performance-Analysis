@@ -1,0 +1,94 @@
+/// One row per customer, with the segment and predicted spend from the notebook.
+table Customers
+	lineageTag: 65a2af6e-c48c-54f0-943a-54f9cbcc22a5
+
+	column CustomerID
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 13f93c22-eeec-55bd-86a6-ca5d1ac166c6
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	column Segment
+		dataType: string
+		lineageTag: 272441b6-13e4-5ff1-84a7-4a049bafc7f0
+		summarizeBy: none
+		sourceColumn: Segment
+
+	column DaysSinceLastOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: 70f6a738-3b64-5806-9745-0337d8a76fa3
+		summarizeBy: none
+		sourceColumn: DaysSinceLastOrder
+
+	column Orders
+		dataType: int64
+		formatString: 0
+		lineageTag: a536013e-e43d-57b0-9538-e718d32c2df8
+		summarizeBy: none
+		sourceColumn: Orders
+
+	column TotalSpend
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 083484c4-bfa7-5716-860e-1609ac234e9d
+		summarizeBy: none
+		sourceColumn: TotalSpend
+
+	column FirstOrderMonth
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: c8887eee-95d7-5a8e-bb95-357532686585
+		summarizeBy: none
+		sourceColumn: FirstOrderMonth
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DaysToSecondOrder
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 7fd07b9c-dec4-51f5-9c27-7860268b4319
+		summarizeBy: none
+		sourceColumn: DaysToSecondOrder
+
+	column Spend2010
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e89898b3-52c4-57bc-8baf-e4e27eb7f10b
+		summarizeBy: none
+		sourceColumn: Spend2010
+
+	column PredictedSpend2011
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 37a801e9-7eb3-55f8-8152-7728e6e133ab
+		summarizeBy: none
+		sourceColumn: PredictedSpend2011
+
+	column ActualSpend2011
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 1fb66664-507d-534c-aee7-77578d1919af
+		summarizeBy: none
+		sourceColumn: ActualSpend2011
+
+	column Tier
+		dataType: string
+		lineageTag: e7d4eb4c-1749-570e-8cea-8d9548571eb0
+		summarizeBy: none
+		sourceColumn: Tier
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\customers.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)), {{"CustomerID", Int64.Type}, {"Segment", type text}, {"DaysSinceLastOrder", Int64.Type}, {"Orders", Int64.Type}, {"TotalSpend", type number}, {"FirstOrderMonth", type date}, {"DaysToSecondOrder", type number}, {"Spend2010", type number}, {"PredictedSpend2011", type number}, {"ActualSpend2011", type number}, {"Tier", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

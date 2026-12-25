@@ -1,0 +1,48 @@
+/// Country outlines for the Europe map.
+table 'Europe Shapes'
+	isHidden
+	lineageTag: db734afa-7cef-5113-ae39-3997674b83c2
+
+	column ShapeID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: eb5a0554-1aab-5df1-8658-3405ecc0549a
+		summarizeBy: none
+		sourceColumn: ShapeID
+
+	column Shape
+		dataType: string
+		isHidden
+		lineageTag: 7a7301d2-7b8d-5b3d-b045-8ac6099886b7
+		summarizeBy: none
+		sourceColumn: Shape
+
+	column CountryKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3da562a0-2781-55c7-a417-f6cd36b547e8
+		summarizeBy: none
+		sourceColumn: CountryKey
+
+	column Path
+		dataType: string
+		isHidden
+		lineageTag: c73d115e-b246-512b-9dca-34f344389c2b
+		summarizeBy: none
+		sourceColumn: Path
+
+	partition 'Europe Shapes' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\europe_shapes.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)), {{"ShapeID", Int64.Type}, {"Shape", type text}, {"CountryID", Int64.Type}, {"Path", type text}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"CountryID", "CountryKey"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+
